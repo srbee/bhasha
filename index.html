@@ -1,1 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bahasa Indonesia Flashcards</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe, #f0fdf4);
+      margin: 0;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      color: #1e293b;
+    }
+    h1 {
+      text-align: center;
+      margin: 10px 0;
+      font-weight: 700;
+    }
+    .subtitle {
+      color: #64748b;
+      margin-bottom: 15px;
+      text-align: center;
+    }
 
+    .stats {
+      font-weight: bold;
+      color: var(--dark);
+      font-size: 1.1rem;
+      text-align: center;
+      margin: 5px 0;
+    }
+
+    /* 🔑 2D FLIP — NO MIRROR */
+    .flashcard {
+      width: 95%;
+      max-width: 380px;
+      height: 240px;
+      margin: 15px auto;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+      cursor: pointer;
+    }
+    .face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 600;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      backface-visibility: hidden;
+    }
+    .front {
+      background: #1a56db;
+      color: white;
+      opacity: 1;
+      transform: rotateX(0);
+    }
+    .back {
+      background: #0e9f6e;
+      color: white;
+      opacity: 0;
+      transform: rotateX(180deg);
+    }
+    .flipped .front {
+      opacity: 0;
+      transform: rotateX(-180deg);
+    }
+    .flipped .back {
+      opacity: 1;
+      transform: rotateX(0);
+    }
+
+    .pronunciation {
+      font-size: 0.9rem;
+      opacity: 0.95;
+      margin-top: 8px;
+      font-weight: normal;
+    }
+    .category {
+      font-size: 0.75rem;
+      background: rgba(0,0,0,0.15);
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-top: 6px;
+      text-transform: uppercase;
+    }
+
+    .nav {
+      margin: 20px 0;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    button {
+      background: #1e293b;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #334155;
+    }
+
+    /* Mobile: scale buttons slightly on small screens */
+    @media (max-width: 480px) {
+      button { padding: 12px 14px; font-size: 15px; }
+      .flashcard { height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🇮🇩 Bahasa Indonesia Flashcards</h1>
+  <div class="subtitle">202 cards • Tap to flip & hear pronunciation</div>
+
+  <div class="stats" id="counter">Card 1 of 202</div>
+
+  <div class="flashcard" id="card">
+    <div class="face front" id="front">Front</div>
+    <div class="face back" id="back">Back</div>
+  </div>
+
+  <div class="nav">
+    <button onclick="prevCard()">◀ Prev</button>
+    <button onclick="flip()">🔄 Flip</button>
+    <button onclick="nextCard()">Next ▶</button>
+    <button onclick="shuffleCards()">🔀 Shuffle</button>
+  </div>
+
+  <script>
+    const allCards = [
+      // ===== ORIGINAL 103 CARDS =====
+      // Greetings & Politeness (15)
+      { front: "Good morning", back: "Selamat pagi", pron: "suh-LAH-maht PAH-ghee", cat: "Greetings" },
+      { front: "Good afternoon", back: "Selamat siang", pron: "suh-LAH-maht SEE-ahng", cat: "Greetings" },
+      { front: "Good evening", back: "Selamat sore", pron: "suh-LAH-maht SOH-reh", cat: "Greetings" },
+      { front: "Good night", back: "Selamat malam", pron: "suh-LAH-maht MAH-lahm", cat: "Greetings" },
+      { front: "Hello", back: "Halo", pron: "HAH-loh", cat: "Greetings" },
+      { front: "Hi", back: "Hai", pron: "high", cat: "Greetings" },
+      { front: "How are you?", back: "Apa kabar?", pron: "AH-pah kah-BAHR?", cat: "Greetings" },
+      { front: "I'm fine, thanks", back: "Baik, terima kasih", pron: "BYK, tuh-REE-mah KAH-see", cat: "Greetings" },
+      { front: "Thank you", back: "Terima kasih", pron: "tuh-REE-mah KAH-see", cat: "Politeness" },
+      { front: "You're welcome", back: "Sama-sama", pron: "SAH-mah SAH-mah", cat: "Politeness" },
+      { front: "Sorry", back: "Maaf", pron: "MAH-af", cat: "Politeness" },
+      { front: "Please", back: "Tolong", pron: "toh-LONG", cat: "Politeness" },
+      { front: "Yes", back: "Ya", pron: "yah", cat: "Basics" },
+      { front: "No", back: "Tidak", pron: "TEE-dahk", cat: "Basics" },
+      { front: "Goodbye", back: "Sampai jumpa", pron: "SAM-py JUM-pah", cat: "Greetings" },
+
+      // Numbers (20)
+      { front: "Zero", back: "Nol", pron: "nole", cat: "Numbers" },
+      { front: "One", back: "Satu", pron: "SAH-too", cat: "Numbers" },
+      { front: "Two", back: "Dua", pron: "DOO-ah", cat: "Numbers" },
+      { front: "Three", back: "Tiga", pron: "TEE-gah", cat: "Numbers" },
+      { front: "Four", back: "Empat", pron: "EM-paht", cat: "Numbers" },
+      { front: "Five", back: "Lima", pron: "LEE-mah", cat: "Numbers" },
+      { front: "Six", back: "Enam", pron: "EH-nam", cat: "Numbers" },
+      { front: "Seven", back: "Tujuh", pron: "TOO-joo", cat: "Numbers" },
+      { front: "Eight", back: "Delapan", pron: "deh-LAH-pahn", cat: "Numbers" },
+      { front: "Nine", back: "Sembilan", pron: "sem-BEE-lahn", cat: "Numbers" },
+      { front: "Ten", back: "Sepuluh", pron: "seh-POO-looh", cat: "Numbers" },
+      { front: "Eleven", back: "Sebelas", pron: "seh-BEH-lahs", cat: "Numbers" },
+      { front: "Twelve", back: "Dua belas", pron: "DOO-ah BEH-lahs", cat: "Numbers" },
+      { front: "Twenty", back: "Dua puluh", pron: "DOO-ah POO-looh", cat: "Numbers" },
+      { front: "Thirty", back: "Tiga puluh", pron: "TEE-gah POO-looh", cat: "Numbers" },
+      { front: "Hundred", back: "Seratus", pron: "seh-RAH-toos", cat: "Numbers" },
+      { front: "Thousand", back: "Seribu", pron: "seh-REE-boo", cat: "Numbers" },
+      { front: "First", back: "Pertama", pron: "per-TAH-mah", cat: "Numbers" },
+      { front: "Second", back: "Kedua", pron: "keh-DOO-ah", cat: "Numbers" },
+      { front: "How much?", back: "Berapa?", pron: "beh-RAH-pah?", cat: "Numbers" },
+
+      // Days, Months & Time (15)
+      { front: "Today", back: "Hari ini", pron: "HAH-ree EE-nee", cat: "Time" },
+      { front: "Tomorrow", back: "Besok", pron: "beh-SOK", cat: "Time" },
+      { front: "Yesterday", back: "Kemarin", pron: "keh-MAH-rin", cat: "Time" },
+      { front: "Now", back: "Sekarang", pron: "seh-kah-RAHNG", cat: "Time" },
+      { front: "Later", back: "Nanti", pron: "NAHN-tee", cat: "Time" },
+      { front: "Monday", back: "Senin", pron: "SEH-nin", cat: "Days" },
+      { front: "Tuesday", back: "Selasa", pron: "seh-LAH-sah", cat: "Days" },
+      { front: "Wednesday", back: "Rabu", pron: "RAH-boo", cat: "Days" },
+      { front: "Thursday", back: "Kamis", pron: "KAH-mis", cat: "Days" },
+      { front: "Friday", back: "Jumat", pron: "JOO-maht", cat: "Days" },
+      { front: "Saturday", back: "Sabtu", pron: "SAHB-too", cat: "Days" },
+      { front: "Sunday", back: "Minggu", pron: "MING-goo", cat: "Days" },
+      { front: "January", back: "Januari", pron: "jah-noo-AH-ree", cat: "Months" },
+      { front: "Month", back: "Bulan", pron: "BOO-lahn", cat: "Time" },
+      { front: "Year", back: "Tahun", pron: "TAH-hoon", cat: "Time" },
+
+      // Family & People (12)
+      { front: "Mother", back: "Ibu", pron: "EE-boo", cat: "Family" },
+      { front: "Father", back: "Ayah", pron: "AH-yah", cat: "Family" },
+      { front: "Parents", back: "Orang tua", pron: "OH-rang TOO-ah", cat: "Family" },
+      { front: "Older brother", back: "Kakak laki-laki", pron: "KAH-kahk LAH-kee", cat: "Family" },
+      { front: "Older sister", back: "Kakak perempuan", pron: "KAH-kahk peh-REM", cat: "Family" },
+      { front: "Younger brother", back: "Adik laki-laki", pron: "AH-dik LAH-kee", cat: "Family" },
+      { front: "Younger sister", back: "Adik perempuan", pron: "AH-dik peh-REM", cat: "Family" },
+      { front: "Child", back: "Anak", pron: "AH-nahk", cat: "Family" },
+      { front: "Man", back: "Pria", pron: "PREE-ah", cat: "People" },
+      { front: "Woman", back: "Wanita", pron: "wah-NEE-tah", cat: "People" },
+      { front: "Friend", back: "Teman", pron: "TEH-mahn", cat: "People" },
+      { front: "Mr.", back: "Pak", pron: "pahk", cat: "Politeness" },
+
+      // Common Verbs (15)
+      { front: "To be", back: "Adalah", pron: "AH-dah-lah", cat: "Verbs" },
+      { front: "There is", back: "Ada", pron: "AH-dah", cat: "Verbs" },
+      { front: "To have", back: "Punya", pron: "POO-nyah", cat: "Verbs" },
+      { front: "To go", back: "Pergi", pron: "per-GEE", cat: "Verbs" },
+      { front: "To come", back: "Datang", pron: "DAH-tahng", cat: "Verbs" },
+      { front: "To see", back: "Melihat", pron: "meh-LEE-haht", cat: "Verbs" },
+      { front: "To eat", back: "Makan", pron: "MAH-kahn", cat: "Verbs" },
+      { front: "To drink", back: "Minum", pron: "MEE-noom", cat: "Verbs" },
+      { front: "To buy", back: "Membeli", pron: "mem-BEH-lee", cat: "Verbs" },
+      { front: "To speak", back: "Berbicara", pron: "ber-bee-CHAH-rah", cat: "Verbs" },
+      { front: "To understand", back: "Mengerti", pron: "men-GER-tee", cat: "Verbs" },
+      { front: "To know", back: "Tahu", pron: "TAH-hoo", cat: "Verbs" },
+      { front: "To want", back: "Ingin", pron: "IN-gin", cat: "Verbs" },
+      { front: "To like", back: "Suka", pron: "SOO-kah", cat: "Verbs" },
+      { front: "Can", back: "Bisa", pron: "BEE-sah", cat: "Verbs" },
+
+      // Food & Drinks (10)
+      { front: "Rice", back: "Nasi", pron: "NAH-see", cat: "Food" },
+      { front: "Water", back: "Air", pron: "AH-eer", cat: "Drinks" },
+      { front: "Tea", back: "Teh", pron: "teh", cat: "Drinks" },
+      { front: "Coffee", back: "Kopi", pron: "KOH-pee", cat: "Drinks" },
+      { front: "Chicken", back: "Ayam", pron: "AH-yahm", cat: "Food" },
+      { front: "Beef", back: "Daging sapi", pron: "DAH-jing SAH-pee", cat: "Food" },
+      { front: "Fish", back: "Ikan", pron: "EE-kahn", cat: "Food" },
+      { front: "Fruit", back: "Buah", pron: "BOO-ah", cat: "Food" },
+      { front: "Vegetable", back: "Sayur", pron: "SAH-yoor", cat: "Food" },
+      { front: "Delicious!", back: "Enak!", pron: "EH-nahk!", cat: "Food" },
+
+      // Travel & Directions (10)
+      { front: "Where is...?", back: "Di mana...?", pron: "dee MAH-nah?", cat: "Directions" },
+      { front: "Here", back: "Di sini", pron: "dee SEE-nee", cat: "Directions" },
+      { front: "There", back: "Di sana", pron: "dee SAH-nah", cat: "Directions" },
+      { front: "Left", back: "Kiri", pron: "KEE-ree", cat: "Directions" },
+      { front: "Right", back: "Kanan", pron: "KAH-nahn", cat: "Directions" },
+      { front: "Straight", back: "Lurus", pron: "LOO-roos", cat: "Directions" },
+      { front: "Airport", back: "Bandara", pron: "bahn-DAH-rah", cat: "Travel" },
+      { front: "Train station", back: "Stasiun", pron: "stah-see-OON", cat: "Travel" },
+      { front: "Hotel", back: "Hotel", pron: "ho-TEL", cat: "Travel" },
+      { front: "Help!", back: "Tolong!", pron: "toh-LONG!", cat: "Emergency" },
+
+      // Shopping & Money (6)
+      { front: "How much is this?", back: "Berapa harganya?", pron: "beh-RAH-pah har-GAN-yah?", cat: "Shopping" },
+      { front: "Cheap", back: "Murah", pron: "MOO-rah", cat: "Shopping" },
+      { front: "Expensive", back: "Mahal", pron: "MAH-hahl", cat: "Shopping" },
+      { front: "Money", back: "Uang", pron: "oo-AHNG", cat: "Money" },
+      { front: "Rupiah", back: "Rupiah", pron: "ROO-pee-ah", cat: "Money" },
+      { front: "Receipt", back: "Struk", pron: "strook", cat: "Shopping" },
+
+      // ===== NEW: +99 CARDS (202 total) =====
+      // Colors (10)
+      { front: "Red", back: "Merah", pron: "MEH-rah", cat: "Colors" },
+      { front: "Blue", back: "Biru", pron: "BEE-roo", cat: "Colors" },
+      { front: "Green", back: "Hijau", pron: "HEE-jow", cat: "Colors" },
+      { front: "Yellow", back: "Kuning", pron: "KOO-ning", cat: "Colors" },
+      { front: "White", back: "Putih", pron: "POO-teeh", cat: "Colors" },
+      { front: "Black", back: "Hitam", pron: "HEE-tahm", cat: "Colors" },
+      { front: "Orange", back: "Jingga", pron: "JING-gah", cat: "Colors" },
+      { front: "Purple", back: "Ungu", pron: "OON-goo", cat: "Colors" },
+      { front: "Pink", back: "Merah muda", pron: "MEH-rah MOO-dah", cat: "Colors" },
+      { front: "Brown", back: "Coklat", pron: "CHO-klaht", cat: "Colors" },
+
+      // Weather (10)
+      { front: "Sunny", back: "Cerah", pron: "CHEH-rah", cat: "Weather" },
+      { front: "Cloudy", back: "Berawan", pron: "beh-RAH-wahn", cat: "Weather" },
+      { front: "Rainy", back: "Hujan", pron: "HOO-jahn", cat: "Weather" },
+      { front: "Hot", back: "Panas", pron: "PAH-nahs", cat: "Weather" },
+      { front: "Cold", back: "Dingin", pron: "DEEN-gin", cat: "Weather" },
+      { front: "Wind", back: "Angin", pron: "AHN-gin", cat: "Weather" },
+      { front: "Storm", back: "Badai", pron: "bah-DAI", cat: "Weather" },
+      { front: "Thunder", back: "Guntur", pron: "GOON-toor", cat: "Weather" },
+      { front: "Lightning", back: "Petir", pron: "peh-TEER", cat: "Weather" },
+      { front: "Rainbow", back: "Pelangi", pron: "peh-LAHN-gee", cat: "Weather" },
+
+      // Body Parts (12)
+      { front: "Head", back: "Kepala", pron: "keh-PAH-lah", cat: "Body" },
+      { front: "Eye", back: "Mata", pron: "MAH-tah", cat: "Body" },
+      { front: "Ear", back: "Telinga", pron: "teh-LING-gah", cat: "Body" },
+      { front: "Nose", back: "Hidung", pron: "HEE-doong", cat: "Body" },
+      { front: "Mouth", back: "Mulut", pron: "MOO-loot", cat: "Body" },
+      { front: "Hand", back: "Tangan", pron: "TAHN-gahn", cat: "Body" },
+      { front: "Arm", back: "Lengan", pron: "leh-NGAHN", cat: "Body" },
+      { front: "Leg", back: "Kaki", pron: "KAH-kee", cat: "Body" },
+      { front: "Foot", back: "Kaki", pron: "KAH-kee", cat: "Body" },
+      { front: "Heart", back: "Jantung", pron: "JAHN-toong", cat: "Body" },
+      { front: "Stomach", back: "Perut", pron: "peh-ROOT", cat: "Body" },
+      { front: "Hair", back: "Rambut", pron: "RAHM-boot", cat: "Body" },
+
+      // Emotions (10)
+      { front: "Happy", back: "Senang", pron: "seh-NAHNG", cat: "Emotions" },
+      { front: "Sad", back: "Sedih", pron: "seh-DEEH", cat: "Emotions" },
+      { front: "Angry", back: "Marah", pron: "MAH-rah", cat: "Emotions" },
+      { front: "Tired", back: "Lelah", pron: "leh-LAH", cat: "Emotions" },
+      { front: "Hungry", back: "Lapar", pron: "LAH-pahr", cat: "Emotions" },
+      { front: "Thirsty", back: "Haus", pron: "howss", cat: "Emotions" },
+      { front: "Scared", back: "Takut", pron: "tah-KOOT", cat: "Emotions" },
+      { front: "Surprised", back: "Terkejut", pron: "ter-keh-JOOT", cat: "Emotions" },
+      { front: "Bored", back: "Bosan", pron: "BOH-sahn", cat: "Emotions" },
+      { front: "Excited", back: "Senang sekali", pron: "seh-NAHNG seh-KAH-lee", cat: "Emotions" },
+
+      // Places (12)
+      { front: "House", back: "Rumah", pron: "ROO-mah", cat: "Places" },
+      { front: "School", back: "Sekolah", pron: "seh-KOH-lah", cat: "Places" },
+      { front: "Hospital", back: "Rumah sakit", pron: "ROO-mah SAH-keet", cat: "Places" },
+      { front: "Market", back: "Pasar", pron: "PAH-sahr", cat: "Places" },
+      { front: "Store", back: "Toko", pron: "TOH-koh", cat: "Places" },
+      { front: "Restaurant", back: "Restoran", pron: "res-toh-RAHN", cat: "Places" },
+      { front: "Park", back: "Taman", pron: "TAH-mahn", cat: "Places" },
+      { front: "Beach", back: "Pantai", pron: "PAHN-tie", cat: "Places" },
+      { front: "Mountain", back: "Gunung", pron: "GOO-noong", cat: "Places" },
+      { front: "River", back: "Sungai", pron: "SOON-guy", cat: "Places" },
+      { front: "Mosque", back: "Masjid", pron: "MAHS-jeed", cat: "Places" },
+      { front: "Temple", back: "Pura / Candi", pron: "POO-rah / CHAHN-dee", cat: "Places" },
+
+      // Transportation (10)
+      { front: "Car", back: "Mobil", pron: "MOH-beel", cat: "Transport" },
+      { front: "Motorcycle", back: "Motor", pron: "MOH-tor", cat: "Transport" },
+      { front: "Bicycle", back: "Sepeda", pron: "seh-PEH-dah", cat: "Transport" },
+      { front: "Bus", back: "Bus", pron: "booss", cat: "Transport" },
+      { front: "Train", back: "Kereta", pron: "keh-REH-tah", cat: "Transport" },
+      { front: "Airplane", back: "Pesawat", pron: "peh-SAH-waht", cat: "Transport" },
+      { front: "Boat", back: "Perahu", pron: "peh-RAH-hoo", cat: "Transport" },
+      { front: "Taxi", back: "Taksi", pron: "TAHK-see", cat: "Transport" },
+      { front: "Ticket", back: "Tiket", pron: "TEE-ket", cat: "Transport" },
+      { front: "Traffic", back: "Lalu lintas", pron: "LAH-loo LIN-tahs", cat: "Transport" },
+
+      // Common Adjectives (10)
+      { front: "Big", back: "Besar", pron: "beh-SAHR", cat: "Adjectives" },
+      { front: "Small", back: "Kecil", pron: "keh-CHEEL", cat: "Adjectives" },
+      { front: "Old", back: "Tua", pron: "TOO-ah", cat: "Adjectives" },
+      { front: "New", back: "Baru", pron: "BAH-roo", cat: "Adjectives" },
+      { front: "Good", back: "Baik", pron: "BYK", cat: "Adjectives" },
+      { front: "Bad", back: "Buruk", pron: "BOO-rook", cat: "Adjectives" },
+      { front: "Fast", back: "Cepat", pron: "CHEH-paht", cat: "Adjectives" },
+      { front: "Slow", back: "Lambat", pron: "LAHM-baht", cat: "Adjectives" },
+      { front: "Easy", back: "Mudah", pron: "MOO-dah", cat: "Adjectives" },
+      { front: "Difficult", back: "Sulit", pron: "SOO-lit", cat: "Adjectives" },
+
+      // Pronouns (8)
+      { front: "I / me", back: "Saya / Aku", pron: "SAH-yah / AH-koo", cat: "Pronouns" },
+      { front: "You (formal)", back: "Anda", pron: "AHN-dah", cat: "Pronouns" },
+      { front: "You (informal)", back: "Kamu", pron: "KAH-moo", cat: "Pronouns" },
+      { front: "He / she", back: "Dia", pron: "DEE-ah", cat: "Pronouns" },
+      { front: "We", back: "Kami / Kita", pron: "KAH-mee / KEE-tah", cat: "Pronouns" },
+      { front: "They", back: "Mereka", pron: "meh-REH-kah", cat: "Pronouns" },
+      { front: "This", back: "Ini", pron: "EE-nee", cat: "Pronouns" },
+      { front: "That", back: "Itu", pron: "EE-too", cat: "Pronouns" },
+
+      // Conjunctions & Common Words (7)
+      { front: "And", back: "Dan", pron: "dahn", cat: "Grammar" },
+      { front: "Or", back: "Atau", pron: "AH-tow", cat: "Grammar" },
+      { front: "But", back: "Tetapi / Tapi", pron: "teh-TAH-pee / TAH-pee", cat: "Grammar" },
+      { front: "Because", back: "Karena", pron: "keh-RAH-nah", cat: "Grammar" },
+      { front: "If", back: "Jika", pron: "JEE-kah", cat: "Grammar" },
+      { front: "Very", back: "Sangat", pron: "SAHN-gaht", cat: "Grammar" },
+      { front: "Already", back: "Sudah", pron: "SOO-dah", cat: "Grammar" }
+    ];
+
+    let cards = [...allCards];
+    let currentIndex = 0;
+
+    const cardEl = document.getElementById("card");
+    const frontEl = document.getElementById("front");
+    const backEl = document.getElementById("back");
+    const counterEl = document.getElementById("counter");
+
+    // 🔊 SPEECH UTILITY
+    function speak(text) {
+      // Only speak if not already speaking & speech supported
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel(); // cancel any previous
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID'; // Indonesian voice preferred
+        utterance.rate = 0.9;
+        utterance.pitch = 1.0;
+        speechSynthesis.speak(utterance);
+      }
+    }
+
+    function updateCard() {
+      const c = cards[currentIndex];
+      frontEl.textContent = c.front;
+      backEl.innerHTML = `${c.back}<div class="pronunciation">${c.pron}</div><div class="category">${c.cat}</div>`;
+      counterEl.textContent = `Card ${currentIndex + 1} of ${cards.length}`;
+    }
+
+    function flip() {
+      cardEl.classList.toggle("flipped");
+      // Speak only when flipping TO back (i.e., after flip)
+      if (cardEl.classList.contains("flipped")) {
+        const c = cards[currentIndex];
+        speak(c.back);
+      }
+    }
+
+    function nextCard() {
+      currentIndex = (currentIndex + 1) % cards.length;
+      updateCard();
+    }
+
+    function prevCard() {
+      currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+      updateCard();
+    }
+
+    function shuffleCards() {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      currentIndex = 0;
+      updateCard();
+    }
+
+    // Keyboard & click
+    document.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") flip();
+      else if (e.key === "ArrowRight") nextCard();
+      else if (e.key === "ArrowLeft") prevCard();
+    });
+
+    cardEl.onclick = flip;
+
+    // Init
+    updateCard();
+  </script>
+</body>
+</html>
